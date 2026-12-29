@@ -2,6 +2,8 @@
 
 A single-player 3D surfing game built with React, TypeScript, Vite, React Three Fiber, Drei, Rapier, GSAP and Web Audio.
 
+Play it at https://ahmedzarif7242.github.io/Breakline/. Every push to `main` that passes the tests is published there by .github/workflows/publish.yml.
+
 ## Play locally
 
 Double-click Breakline.html for the standalone version. To rebuild it from source, run npm ci followed by npm run offline. Run node check.mjs --offline to verify the standalone game. Browser saves for the standalone copy may be separate from the localhost version.
