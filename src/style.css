@@ -30,10 +30,20 @@ body {
   font:
     600 16px Barlow,
     sans-serif;
+  --ink: #03141a;
+  --deep: #082a32;
+  --mist: #b4cdce;
   --green: #c2ff39;
+  --coral: #ff7a4d;
+  --line: #ffffff24;
   --display: italic 800 26px 'Barlow Condensed', sans-serif;
-  --pad: 5.4vw;
+  /* The lean of the Play button. Every slanted edge is cut from it. */
+  --lean: 16px;
+  --pad: max(5.4vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  --top: max(5.2vh, env(safe-area-inset-top));
+  --bottom: max(5vh, env(safe-area-inset-bottom));
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 main,
 .scene,
@@ -65,16 +75,24 @@ button {
     background 0.16s,
     transform 0.16s;
 }
-button:hover,
 button:focus-visible,
 em {
   color: var(--green);
+}
+@media (hover: hover) {
+  button:hover {
+    color: var(--green);
+  }
+}
+:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
 }
 button:active {
   transform: scale(0.96);
 }
 button:disabled {
-  opacity: 0.55;
+  color: var(--mist);
   cursor: default;
 }
 svg {
@@ -85,9 +103,36 @@ svg {
 em {
   font-style: inherit;
 }
+small {
+  font: 600 14px Barlow;
+}
+p {
+  color: var(--mist);
+  line-height: 1.55;
+  margin: 0 0 14px;
+  user-select: text;
+}
+a {
+  color: white;
+}
+h1,
+h2 {
+  font: var(--display);
+  font-weight: 900;
+  margin: 0;
+  text-transform: uppercase;
+}
+h3 {
+  font: var(--display);
+  font-size: 22px;
+  margin: 26px 0 4px;
+}
+
+/* Main menu */
 .landing {
   background:
     linear-gradient(0deg, #001216ec, transparent 23%),
+    linear-gradient(180deg, #00121699, transparent 18%),
     linear-gradient(90deg, #00151ce8, #00151c88 24%, transparent 54%),
     url(/swell.png) 55% center/cover;
 }
@@ -110,10 +155,10 @@ footer {
   right: var(--pad);
 }
 header {
-  top: 5.2vh;
+  top: var(--top);
 }
 footer {
-  bottom: 5vh;
+  bottom: var(--bottom);
   align-items: flex-end;
 }
 nav {
@@ -124,15 +169,16 @@ nav {
   gap: 14px;
 }
 .profile strong {
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  font-size: 17px;
-  text-transform: uppercase;
+  font: var(--display);
+  font-size: 23px;
+  line-height: 1;
+  letter-spacing: 0.02em;
 }
 .portrait {
-  width: 51px;
-  height: 51px;
-  background: url(/swell.png) 59.6% 23.8%/990%;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  background: url(/swell.png) 59.2% 22.5%/820%;
   border: 2px solid var(--green);
   border-radius: 50%;
 }
@@ -141,6 +187,9 @@ nav {
   background: #067e84;
   display: grid;
   place-items: center;
+  font: var(--display);
+  font-size: 21px;
+  color: white;
 }
 .face1:after {
   content: 'MC';
@@ -153,18 +202,24 @@ nav {
 }
 .profile small {
   color: var(--green);
-  font-size: 12px;
-  letter-spacing: 0.07em;
   gap: 9px;
-  margin-top: 5px;
-  font-weight: 800;
+  margin-top: 6px;
 }
-.profile i {
-  background: #ffffff4d;
-  width: 82px;
+.profile i,
+.meter i,
+.gain i,
+.chain {
+  display: block;
+  background: #ffffff38;
   height: 4px;
 }
-.profile b {
+.profile i {
+  width: 82px;
+}
+.profile b,
+.meter b,
+.gain b,
+.chain b {
   height: 100%;
   display: block;
   background: var(--green);
@@ -172,14 +227,11 @@ nav {
 .round {
   border-radius: 50%;
   border: 1px solid #ffffff63;
-  background: #03151e87;
+  background: #03151ea6;
   width: 46px;
   height: 46px;
+  flex: none;
   justify-content: center;
-  backdrop-filter: blur(10px);
-}
-.round:hover {
-  background: #11252a;
 }
 .round svg {
   width: 21px;
@@ -191,12 +243,11 @@ nav {
   transform: translateY(-50%);
   width: max-content;
 }
-h1,
-h2 {
-  font: var(--display);
-  font-weight: 900;
-  margin: 0;
-  text-transform: uppercase;
+/* The panel takes the menu's place, so the two never show through each other. */
+.docked .home,
+.docked .landing header,
+.docked .landing footer nav {
+  visibility: hidden;
 }
 h1 {
   font-size: min(10.3vw, 16vh);
@@ -222,9 +273,6 @@ h1 {
   height: 6vh;
   text-shadow: 0 2px 5px #00161a;
 }
-.menu button:hover {
-  transform: translateX(6px);
-}
 .menu svg {
   width: 1em;
   height: 1em;
@@ -241,7 +289,12 @@ h1 {
   height: 8.3vh;
   width: min(24vw, 41vh);
   margin-bottom: 1.6vh;
-  clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
+  clip-path: polygon(
+    var(--lean) 0,
+    100% 0,
+    calc(100% - var(--lean)) 100%,
+    0 100%
+  );
   padding: 0 30px;
   gap: 18px;
   margin-left: -6px;
@@ -253,19 +306,28 @@ h1 {
   margin-left: auto;
   stroke-width: 2.6;
 }
-.menu .launch:hover,
-.action:hover {
-  background: #deff87;
-  color: #081a1a;
+@media (hover: hover) {
+  .menu button:hover {
+    transform: translateX(6px);
+  }
+  .menu .launch:hover,
+  .action:hover {
+    background: #deff87;
+    color: #081a1a;
+  }
+}
+/* These buttons are clipped, which would clip an outside outline too. */
+.launch:focus-visible,
+.action:focus-visible {
+  color: #071918;
+  outline: 3px solid var(--ink);
+  outline-offset: -7px;
 }
 footer nav {
   gap: 32px;
 }
 footer nav button {
-  font-size: 14px;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  font-weight: 800;
+  min-height: 44px;
   gap: 10px;
 }
 footer nav svg {
@@ -279,8 +341,7 @@ footer nav svg {
 .location strong {
   font: var(--display);
   font-size: clamp(21px, 2.85vh, 35px);
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   justify-content: flex-start;
   gap: 10px;
 }
@@ -288,9 +349,9 @@ footer nav svg {
   color: var(--green);
 }
 .location small {
+  justify-content: flex-start;
   gap: 7px;
   margin-top: 9px;
-  font-size: 14px;
 }
 .location small svg {
   width: 17px;
@@ -307,86 +368,131 @@ footer nav svg {
   width: 35px;
   height: 35px;
 }
-.overlay,
-.loading {
-  background: #021517a6;
-  backdrop-filter: blur(13px);
-  display: grid;
-  place-items: center;
+
+/* Panels: docked beside the wave on wide screens, a sheet below it on tall */
+.overlay {
   z-index: 5;
-}
-.loading {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-}
-.loading svg {
-  animation: spin 1s infinite linear;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  background: linear-gradient(90deg, #00121899, #00121822 70%);
 }
 article {
-  width: min(92vw, 460px);
-  max-height: 92dvh;
+  --dock: calc(var(--lean) * 4);
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: clamp(430px, 39vw, 640px);
   overflow: auto;
-  background: linear-gradient(145deg, #10373bee, #04161ef7);
-  border: 1px solid #ffffff3b;
-  border-top: 3px solid var(--green);
-  padding: 30px;
-  box-shadow: 0 18px 80px #00101588;
-  border-radius: 5px;
-  animation: enter 0.22s ease-out;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+  background: linear-gradient(160deg, var(--deep), var(--ink) 62%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--dock)) 100%, 0 100%);
+  padding: var(--top) calc(var(--dock) + 28px) var(--bottom) var(--pad);
+  animation: dock 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-@keyframes enter {
+article:focus {
+  outline: none;
+}
+@keyframes dock {
   from {
+    transform: translateX(-48px);
     opacity: 0;
-    transform: translateY(12px);
   }
 }
 .title {
   margin-bottom: 20px;
 }
 h2 {
-  font-size: 44px;
-  letter-spacing: 0.01em;
-}
-p {
-  color: #d8e6e7;
-  line-height: 1.6;
+  font-size: clamp(44px, 7.4vh, 68px);
+  line-height: 1;
 }
 label,
-.row {
+.row,
+.control,
+.medal {
+  display: flex;
+  align-items: center;
   width: 100%;
-  padding: 15px 0;
-  border-bottom: 1px solid #ffffff21;
+  min-height: 52px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
   text-align: left;
 }
 .row {
   font: var(--display);
-  font-size: 23px;
-  text-transform: uppercase;
+  font-size: 25px;
+  line-height: 1.1;
+  gap: 18px;
+  min-height: 60px;
 }
-.row svg:last-child {
+.row > span:not(.record, .kit) {
+  flex: 1;
+}
+.row:not(.back) > svg:last-child {
   margin-left: auto;
 }
-.row small {
-  display: block;
-  margin-top: 3px;
-  font: 600 15px Barlow;
-  color: #b0cace;
-  text-transform: none;
+.off {
+  visibility: hidden;
 }
-.row em svg {
-  width: 38px;
-  height: 38px;
+label small,
+.row small,
+.medal small {
+  color: var(--mist);
+  line-height: 1.35;
+}
+.row small,
+.medal small {
+  display: block;
+  margin-top: 4px;
+}
+.record {
+  text-align: right;
+  color: var(--green);
+}
+.record small {
+  margin: 0;
+}
+.pick[aria-pressed='true'] {
+  color: var(--green);
+}
+.pick:disabled .swell,
+.pick:disabled .board-shape {
+  opacity: 0.4;
+}
+.board-shape {
+  width: 34px;
+  height: 84px;
+}
+.swell {
+  width: 72px;
+  height: 48px;
+  fill: #1fb3ac;
+  border-bottom: 2px solid #1fb3ac;
+}
+.meters {
+  display: grid;
+  gap: 5px;
+  margin-top: 9px;
+}
+.meter {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: center;
+  font: 600 14px Barlow;
+  color: var(--mist);
+}
+/* Kai's shirt is as dark as the panel, so every kit sits on a light tile. */
+.kit {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  flex: none;
+  background: #cfe3e2;
 }
 .jersey {
-  width: 34px;
-  height: 39px;
-  border-bottom: 13px solid;
+  width: 44px;
+  height: 52px;
+  flex: none;
+  border-bottom: 17px solid;
   clip-path: polygon(
     30% 0,
     50% 10%,
@@ -401,46 +507,152 @@ label,
     0 22%
   );
 }
+.figure,
+.record,
+.tally strong,
+.objective strong,
+.readout,
+.final strong,
+dd {
+  font-variant-numeric: tabular-nums;
+}
+.control {
+  gap: 18px;
+  min-height: 46px;
+  padding: 7px 0;
+}
+.keys {
+  display: flex;
+  gap: 5px;
+  flex: 0 0 144px;
+}
+kbd {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 9px;
+  font: 800 14px Barlow;
+  background: #ffffff1a;
+  border-bottom: 2px solid #ffffff4d;
+  border-radius: 4px;
+}
+kbd svg {
+  width: 15px;
+  height: 15px;
+}
+.medal {
+  gap: 16px;
+  color: var(--mist);
+}
+.medal.won {
+  color: white;
+}
+.medal.won svg {
+  color: var(--green);
+}
 select {
-  background: #112e35;
-  padding: 7px;
+  background: #123b43;
+  padding: 9px 10px;
+  min-height: 44px;
   border: 1px solid #ffffff40;
+  border-radius: 4px;
+}
+input[type='range'] {
+  width: 46%;
+  height: 44px;
 }
 .action {
   font: var(--display);
-  font-size: 22px;
+  font-size: 25px;
   justify-content: center;
-  height: 52px;
+  height: 56px;
   width: 100%;
-  margin: 22px 0 4px;
-  text-transform: uppercase;
+  margin: 22px 0 6px;
 }
+.final {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  color: var(--green);
+}
+.final strong {
+  font: var(--display);
+  font-weight: 900;
+  font-size: clamp(72px, 14vh, 128px);
+  line-height: 0.95;
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 14px;
+  margin: 18px 0;
+}
+dt {
+  color: var(--mist);
+  font-size: 14px;
+}
+dd {
+  margin: 0;
+  font: var(--display);
+}
+.gain span {
+  display: flex;
+  justify-content: space-between;
+}
+.gain i {
+  height: 6px;
+  margin: 8px 0;
+}
+.gain small {
+  color: var(--mist);
+}
+.loading {
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font: var(--display);
+  background: var(--ink);
+}
+.loading svg {
+  color: var(--green);
+  animation: spin 1s infinite linear;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* In the water */
 .scene.sub {
   filter: brightness(0.62) saturate(1.5) blur(2px);
 }
 .hud {
   touch-action: none;
-  text-shadow: 0 2px 6px #002032;
+  text-shadow: 0 1px 5px #00202fcc;
   background: linear-gradient(
-    #041d288c,
-    transparent 22%,
-    transparent 75%,
-    #00192088
+    #03202ccc,
+    transparent 24%,
+    transparent 78%,
+    #00192099
   );
 }
 .hud header {
   align-items: flex-start;
 }
-.hud small {
-  font: 800 13px Barlow;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.hud strong,
+.tally strong,
 .readout {
   display: block;
   font: var(--display);
-  font-size: 38px;
+  font-size: 42px;
+  line-height: 1.05;
+}
+.chain {
+  width: 104px;
+  margin-top: 5px;
 }
 .objective,
 .status {
@@ -449,216 +661,365 @@ select {
   left: 50%;
   transform: translateX(-50%);
 }
-.objective small {
-  display: block;
-  margin-bottom: 6px;
+.objective {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+}
+.objective strong {
+  font: var(--display);
+  font-size: 42px;
+  line-height: 1;
+}
+.rushed strong {
+  color: var(--coral);
 }
 .status {
-  bottom: 12%;
+  bottom: 9%;
   width: max-content;
+  max-width: 92vw;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
 }
 .status .action {
-  margin-top: 10px;
+  width: auto;
+  padding: 0 44px;
+  margin: 0;
+}
+.trick {
+  font: var(--display);
+  font-weight: 900;
+  font-size: 50px;
+  line-height: 1;
+  animation: land 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.wiped {
+  color: var(--coral);
+}
+@keyframes land {
+  from {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+}
+/* White foam runs right behind the hint, so it carries its own backing. */
+.hint {
+  background: #03141ad9;
+  padding: 7px 26px;
+  text-shadow: none;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.hint.warn {
+  background: var(--coral);
+  color: var(--ink);
+  font-weight: 800;
 }
 .readout {
   position: absolute;
-  bottom: 6%;
+  bottom: var(--bottom);
   left: var(--pad);
-  font-size: 30px;
+  font-size: 34px;
+  display: flex;
+  gap: 26px;
 }
+.readout svg {
+  vertical-align: -1px;
+}
+/* Only the controls catch touches. The strip between them lies over the
+   Tap to stand button in landscape. */
 .touch {
   display: none;
   position: absolute;
-  left: 5%;
-  right: 5%;
-  bottom: 6%;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: var(--bottom);
   justify-content: space-between;
   align-items: end;
+  pointer-events: none;
 }
 .joy,
 .touch button {
-  background: #071f3377;
-  border: 2px solid #fff8;
+  pointer-events: auto;
+  background: #04202b9c;
+  border: 2px solid #ffffff80;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  width: 116px;
-  height: 116px;
+  width: 124px;
+  height: 124px;
 }
 .joy i {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: #fff9;
+  background: #ffffffb3;
 }
 .touch > div + div {
   display: grid;
-  grid-template-columns: repeat(3, 52px);
-  gap: 6px;
+  grid-template-columns: repeat(3, 58px);
+  gap: 8px;
 }
 .touch button {
-  width: 52px;
-  height: 52px;
+  width: 58px;
+  height: 58px;
   font-size: 14px;
 }
 .touch button:last-child {
   background: var(--green);
+  border-color: var(--green);
   color: #081a1a;
 }
 .touch button:nth-child(2) {
   grid-column: 3;
 }
+
 @media (pointer: coarse), (max-width: 700px) {
   .touch {
     display: flex;
   }
+  .hud {
+    --top: max(14px, env(safe-area-inset-top));
+    --bottom: max(24px, env(safe-area-inset-bottom));
+  }
   .readout {
     bottom: auto;
-    top: 15%;
-    font-size: 20px;
+    top: calc(var(--top) + 66px);
+    font-size: 21px;
+    gap: 14px;
+  }
+  .readout svg {
+    width: 18px;
+    height: 18px;
   }
   .status {
-    bottom: 32%;
+    bottom: calc(var(--bottom) + 142px);
   }
-  .hud header {
-    top: 3%;
+  .tally strong,
+  .objective strong {
+    font-size: 30px;
   }
-  .hud strong {
-    font-size: 25px;
-  }
-  .hud nav {
-    gap: 6px;
+  .chain {
+    width: 70px;
+    margin-top: 2px;
   }
   .objective {
-    font-size: 13px;
-    width: 47%;
+    font-size: 14px;
+    width: 46%;
   }
-  .hud small {
-    font-size: 10px;
+  .hud nav {
+    gap: 8px;
   }
   .hud .round {
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
+  }
+  .trick {
+    font-size: 38px;
   }
 }
 @media (max-aspect-ratio: 1/1) {
   .landing {
     background:
       linear-gradient(0deg, #001215fb, #00151caa 36%, transparent 76%),
+      linear-gradient(180deg, #001216b3, transparent 17%),
       url(/swell.png) 66% center/cover;
   }
   .home {
     top: auto;
-    bottom: 17%;
+    bottom: calc(var(--bottom) + 72px);
     transform: none;
   }
   h1 {
-    font-size: 17vw;
+    font-size: 20vw;
     margin-bottom: 2vh;
   }
   .menu button {
-    height: 5.5vh;
+    height: max(44px, 5.5vh);
     padding-left: 16px;
-    font-size: 22px;
+    font-size: 24px;
   }
   .menu .launch {
-    width: 55vw;
-    height: 7vh;
-    font-size: 27px;
-    padding-left: 22px;
+    width: 62vw;
+    height: 60px;
+    font-size: 30px;
+    padding-left: 26px;
   }
-  .location small {
+  .location small,
+  .location > svg {
     display: none;
   }
   footer {
     align-items: center;
-    bottom: 5vh;
   }
   .location {
-    gap: 7px;
+    min-height: 44px;
   }
   .location strong {
-    font-size: 17px;
+    font-size: 18px;
     gap: 4px;
   }
-  .location > svg {
-    display: none;
+  .location strong svg {
+    width: 18px;
   }
   footer nav {
-    gap: 12px;
+    gap: 16px;
   }
   footer nav button {
-    font-size: 0;
-    gap: 0;
+    font-size: 14px;
+    gap: 6px;
   }
-  header {
-    top: 4vh;
+  footer nav svg {
+    width: 18px;
   }
   .round,
   .portrait {
-    height: 40px;
-    width: 40px;
+    height: 44px;
+    width: 44px;
   }
   nav {
     gap: 8px;
   }
-  .profile strong {
-    font-size: 14px;
+  .profile {
+    gap: 10px;
   }
   .profile i {
-    width: 54px;
+    width: 60px;
   }
-  .profile small {
-    font-size: 10px;
+  .overlay {
+    background: linear-gradient(0deg, #001218cc, #00121826 80%);
   }
-  .profile {
-    gap: 8px;
+  article {
+    --dock: 30px;
+    inset: auto 0 0;
+    width: auto;
+    max-height: 86dvh;
+    clip-path: polygon(0 var(--dock), 100% 0, 100% 100%, 0 100%);
+    padding: calc(var(--dock) + 20px) var(--pad)
+      max(24px, env(safe-area-inset-bottom));
+    animation-name: sheet;
+  }
+  .title {
+    margin-bottom: 12px;
+  }
+  .keys {
+    flex-basis: 128px;
   }
 }
-@media (max-height: 540px) {
+@keyframes sheet {
+  from {
+    transform: translateY(60px);
+    opacity: 0;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .landing,
+  article {
+    --top: max(14px, env(safe-area-inset-top));
+    --bottom: max(12px, env(safe-area-inset-bottom));
+  }
   .home {
-    top: 51%;
+    top: 50%;
+  }
+  h1 {
+    font-size: 17vh;
+    margin-bottom: 8px;
+  }
+  .menu {
+    grid-template-columns: max-content max-content;
+    gap: 0 14px;
   }
   .menu button {
-    height: 7vh;
-    font-size: 17px;
+    height: 44px;
+    font-size: 21px;
     gap: 12px;
+    padding-left: 12px;
   }
   .menu .launch {
-    font-size: 21px;
-    height: 9vh;
-    width: 195px;
+    grid-column: 1/-1;
+    font-size: 25px;
+    height: 48px;
+    width: 230px;
+    padding-left: 26px;
+    margin-bottom: 6px;
   }
   .round,
   .portrait {
-    width: 35px;
-    height: 35px;
-  }
-  h1 {
-    font-size: 14vh;
-    margin-bottom: 2vh;
+    width: 44px;
+    height: 44px;
   }
   .location small {
     display: none;
   }
-  .profile strong,
-  footer nav button {
-    font-size: 12px;
-  }
-  header {
-    top: 3vh;
-  }
   .status {
-    bottom: 9%;
+    bottom: var(--bottom);
   }
-  .objective {
-    font-size: 13px;
+  .trick {
+    font-size: 32px;
   }
   .status .action {
-    height: 38px;
-    font-size: 17px;
+    height: 48px;
+    font-size: 22px;
+    padding: 0 34px;
   }
-  .touch {
-    bottom: 4%;
+  article {
+    --dock: 36px;
+    width: min(74vw, 520px);
+  }
+  h2 {
+    font-size: 38px;
+  }
+  .title {
+    margin-bottom: 8px;
+  }
+  /* Tight enough to keep Replay on screen. */
+  article p {
+    margin-bottom: 4px;
+  }
+  .final strong {
+    font-size: 52px;
+  }
+  dl {
+    gap: 4px 14px;
+    margin: 6px 0;
+  }
+  dd {
+    font-size: 22px;
+  }
+  .gain i {
+    margin: 4px 0;
+  }
+  article .action {
+    height: 46px;
+    margin: 10px 0 0;
+  }
+}
+@media (max-width: 360px) {
+  footer nav svg {
+    display: none;
+  }
+  .location strong {
+    white-space: nowrap;
+  }
+  .joy {
+    width: 92px;
+    height: 92px;
+  }
+  .touch > div + div {
+    grid-template-columns: repeat(3, 54px);
+    gap: 6px;
+  }
+  .touch button {
+    width: 54px;
+    height: 54px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  article,
+  .trick {
+    animation: none;
+  }
+  button {
+    transition: none;
   }
 }

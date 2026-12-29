@@ -32,6 +32,7 @@ export function Touch({ s }: { s: Ride }) {
         {['KeyC', 'ShiftLeft', 'KeyQ', 'KeyE', 'Space'].map((key, i) => (
           <button
             key={key}
+            aria-label={['Change camera', 'Carve', 'Snap', 'Cut', 'Jump'][i]}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId)
               keys.add(key)
@@ -39,7 +40,7 @@ export function Touch({ s }: { s: Ride }) {
             }}
             onLostPointerCapture={() => keys.delete(key)}
           >
-            {[<Camera />, 'Carve', 'Q', 'E', <ArrowUp />][i]}
+            {[<Camera />, 'Carve', 'Snap', 'Cut', <ArrowUp />][i]}
           </button>
         ))}
       </div>

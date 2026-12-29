@@ -21,16 +21,18 @@ import {
   Pause,
   Lock,
   Check,
-  Medal,
+  Award,
   LoaderCircle,
 } from 'lucide-react'
 import type { Ride } from './game/session'
 import { modes, boards, surfers, spots, clear, keys } from './game/data'
 import { audio } from './game/audio'
 import { Touch } from './ui/Touch'
+import { BoardShape, Keys, Meter, Swell } from './ui/parts'
 import './style.css'
 const Scene = lazy(() => import('./game/Scene'))
 let physics: Promise<void> | undefined
+const coarse = matchMedia('(pointer:coarse)').matches
 const defaults = {
   id: 0,
   board: 0,
@@ -39,7 +41,7 @@ const defaults = {
   best: [0, 0, 0, 0, 0],
   volume: 0.62,
   mute: false,
-  quality: matchMedia('(pointer:coarse)').matches ? 1 : 2,
+  quality: coarse ? 1 : 2,
   air: false,
   tube: false,
 }
@@ -63,7 +65,33 @@ const goals = [
 const locked = [0, 1000, 4000],
   places = ['Tahiti', 'Hawaii', 'Bali'],
   full = ['Kai Reyes', 'Malia Cruz', 'Finn Reed']
+const forecast = [
+  { low: 2, high: 5, wind: 12, air: 28 },
+  { low: 3, high: 6, wind: 16, air: 26 },
+  { low: 1, high: 4, wind: 9, air: 30 },
+]
+const keyboard = [
+  ['W up', 'Accelerate'],
+  ['S down', 'Brake, or duck dive while paddling'],
+  ['A D left right', 'Steer'],
+  ['Shift', 'Power carve'],
+  ['Space', 'Stand up, then jump'],
+  ['Q', 'Snap, or backside spin in the air'],
+  ['E', 'Cutback, or frontside spin in the air'],
+  ['C', 'Change camera'],
+  ['R', 'Restart'],
+  ['Esc', 'Pause'],
+]
+const touch = [
+  ['Stick', 'Steer, accelerate and brake'],
+  ['Carve', 'Hold while steering to dig in'],
+  ['Snap', 'Snap, or backside spin in the air'],
+  ['Cut', 'Cutback, or frontside spin in the air'],
+  ['up', 'Stand up, then jump'],
+]
 const fmt = (n: number) => Math.floor(n).toLocaleString('en-US')
+const clock = (n: number) =>
+  Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0')
 function BoardIcon() {
   return (
     <svg
@@ -84,6 +112,8 @@ function App() {
     [, tick] = useState(0),
     [busy, loading] = useState(false)
   const saved = useRef(false)
+  const before = useRef({ best: 0, xp: 0 })
+  const dialog = useRef<HTMLElement>(null)
   const change = (data: Partial<typeof p>) =>
     setP((old) => ({ ...old, ...data }))
   useEffect(() => {
@@ -99,6 +129,10 @@ function App() {
         { opacity: 1, duration: 0.48, ease: 'power3.out' },
       )
   }, [!!s])
+  // Move focus into each panel so keyboard and screen reader users land in it.
+  useEffect(() => {
+    if (panel) dialog.current?.focus({ preventScroll: true })
+  }, [panel])
   useEffect(
     () => () => {
       s?.world.free()
@@ -130,6 +164,7 @@ function App() {
     s.done = true
     audio.stop()
     clear()
+    before.current = { best: p.best[s.mode], xp: p.xp }
     change({
       best: p.best.map((v, i) =>
         i === s.mode ? Math.max(v, Math.floor(s.score)) : v,
@@ -200,10 +235,39 @@ function App() {
       {volume ? <Volume2 /> : <VolumeX />}
     </button>
   )
+  const loader = (
+    <div className="loading" role="status">
+      <LoaderCircle /> Loading swell…
+    </div>
+  )
   const score = s ? Math.floor(s.score) : 0
   const loc = p.spot
+  const rushed = !!s?.duration && time <= 10
+  const next = locked.findIndex((v) => v > p.xp)
+  const opened = locked.findIndex((v) => v > before.current.xp && v <= p.xp)
+  const hint = !s
+    ? ''
+    : s.fall
+      ? 'Recovering…'
+      : !s.stand
+        ? ''
+        : s.danger > 0.18
+          ? s.face > 4
+            ? 'Steer left'
+            : s.speed < 3
+              ? 'Accelerate'
+              : 'Steer right'
+          : s.barrel
+            ? 'Inside the barrel'
+            : s.air
+              ? coarse
+                ? 'Snap or Cut to spin'
+                : 'Q or E to spin'
+              : s.elapsed < 9
+                ? 'Steer along the wave face'
+                : ''
   return (
-    <main>
+    <main className={panel ? 'docked' : ''}>
       {!s ? (
         <div className="landing">
           <header>
@@ -212,7 +276,7 @@ function App() {
               <span>
                 <strong>{full[p.id]}</strong>
                 <small>
-                  LVL {String(level).padStart(2, '0')}{' '}
+                  Level {level}
                   <i>
                     <b style={{ width: (p.xp % 2000) / 20 + '%' }} />
                   </i>
@@ -277,9 +341,9 @@ function App() {
                 </strong>
                 <small>
                   <Waves />
-                  {['2 – 5', '3 – 6', '1 – 4'][loc]} m <Wind />
-                  {[12, 16, 9][loc]} km/h <Sun />
-                  {[28, 26, 30][loc]}°C
+                  {forecast[loc].low}–{forecast[loc].high} m <Wind />
+                  {forecast[loc].wind} km/h <Sun />
+                  {forecast[loc].air}°C
                 </small>
               </div>
               <ChevronRight />
@@ -288,7 +352,7 @@ function App() {
         </div>
       ) : (
         <>
-          <Suspense fallback={<div className="loading">Loading swell…</div>}>
+          <Suspense fallback={loader}>
             <Scene
               key={s.id}
               s={s}
@@ -305,18 +369,21 @@ function App() {
           {!panel && (
             <div className="hud">
               <header>
-                <div>
+                <div className="tally">
                   <small>Score</small>
                   <strong>
                     {fmt(score)} <em>{s.combo > 1 && '×' + s.combo}</em>
                   </strong>
+                  {s.combo > 1 && (
+                    <i className="chain">
+                      <b style={{ width: Math.max(0, s.chain) * 25 + '%' }} />
+                    </i>
+                  )}
                 </div>
-                <div className="objective">
-                  <small>
-                    {modes[s.mode]} · {Math.floor(time / 60)}:
-                    {String(time % 60).padStart(2, '0')}
-                  </small>
-                  {s.target}
+                <div className={'objective' + (rushed ? ' rushed' : '')}>
+                  <small>{modes[s.mode]}</small>
+                  <strong>{clock(time)}</strong>
+                  <span>{s.target}</span>
                 </div>
                 <nav>
                   {sound}
@@ -326,37 +393,30 @@ function App() {
                 </nav>
               </header>
               <div className="readout">
-                {Math.round(s.speed * 3.6)} <small>km/h</small>　<Waves />{' '}
-                {s.height.toFixed(1)} <small>m</small>
+                <span>
+                  {Math.round(s.speed * 3.6)} <small>km/h</small>
+                </span>
+                <span>
+                  <Waves /> {s.height.toFixed(1)} <small>m</small>
+                </span>
               </div>
               <div className="status">
                 {s.message > 0 && (
-                  <strong>
+                  <strong
+                    key={s.tricks + '/' + s.strikes}
+                    className={s.fall ? 'trick wiped' : 'trick'}
+                  >
                     {s.label} {s.points > 0 && <em>+{fmt(s.points)}</em>}
                   </strong>
                 )}
-                <small>
-                  {s.fall
-                    ? 'Recovering…'
-                    : !s.stand
-                      ? 'Pop up'
-                      : s.danger > 0.18
-                        ? s.face > 4
-                          ? 'Steer left'
-                          : s.speed < 3
-                            ? 'Accelerate'
-                            : 'Steer right'
-                        : s.barrel
-                          ? 'Inside the barrel'
-                          : s.air
-                            ? 'Q / E · Rotate'
-                            : s.elapsed < 9
-                              ? 'Steer along the wave face'
-                              : ''}
-                </small>
+                {hint && (
+                  <span className={'hint' + (s.danger > 0.18 ? ' warn' : '')}>
+                    {hint}
+                  </span>
+                )}
                 {!s.stand && !s.fall ? (
                   <button className="action" onClick={() => s.press('Space')}>
-                    Space / Tap to stand
+                    {coarse ? 'Tap to stand' : 'Space to stand'}
                   </button>
                 ) : null}
               </div>
@@ -372,7 +432,14 @@ function App() {
             if (e.target === e.currentTarget && panel !== 'Results') close()
           }}
         >
-          <article role="dialog" aria-label={panel}>
+          <article
+            role="dialog"
+            aria-modal="true"
+            aria-label={panel}
+            tabIndex={-1}
+            ref={dialog}
+            key={panel}
+          >
             <div className="title">
               <h2>{panel}</h2>
               {panel !== 'Results' && (
@@ -388,6 +455,12 @@ function App() {
                     {m}
                     <small>{goals[i]}</small>
                   </span>
+                  {p.best[i] > 0 && (
+                    <span className="record">
+                      <small>Best</small>
+                      {fmt(p.best[i])}
+                    </span>
+                  )}
                   <ChevronRight />
                 </button>
               ))}
@@ -406,36 +479,41 @@ function App() {
             {panel === 'Board' &&
               boards.map((b, i) => (
                 <button
-                  className="row"
+                  className="row pick"
                   key={i}
+                  aria-pressed={i === p.board}
                   onClick={() => change({ board: i })}
                 >
-                  <em style={{ color: b.color }}>
-                    <BoardIcon />
-                  </em>
+                  <BoardShape color={b.color} width={0.55 + b.turn * 0.42} />
                   <span>
                     {b.name}
-                    <small>
-                      Speed {b.speed} · Turn {b.turn} · Grip {b.grip}
-                    </small>
+                    <span className="meters">
+                      <Meter label="Speed" value={b.speed} min={6} max={14} />
+                      <Meter label="Turn" value={b.turn} min={0.5} max={1.32} />
+                      <Meter label="Grip" value={b.grip} min={0.4} max={1.18} />
+                    </span>
                   </span>
-                  {i === p.board && <Check />}
+                  {/* Always there, so the meters keep one length and compare. */}
+                  <Check className={i === p.board ? '' : 'off'} />
                 </button>
               ))}
             {panel === 'Surfer' &&
               full.map((n, i) => (
                 <button
-                  className="row"
+                  className="row pick"
                   key={i}
+                  aria-pressed={i === p.id}
                   onClick={() => change({ id: i })}
                 >
-                  <i
-                    className="jersey"
-                    style={{
-                      background: surfers[i][2],
-                      borderBottomColor: surfers[i][3],
-                    }}
-                  />
+                  <span className="kit">
+                    <i
+                      className="jersey"
+                      style={{
+                        background: surfers[i][2],
+                        borderBottomColor: surfers[i][3],
+                      }}
+                    />
+                  </span>
                   {n}
                   {p.id === i && <Check />}
                 </button>
@@ -445,21 +523,23 @@ function App() {
                 <button
                   key={i}
                   disabled={p.xp < locked[i]}
-                  className="row"
+                  className="row pick"
+                  aria-pressed={i === loc}
                   onClick={() => {
                     change({ spot: i })
                     close()
                   }}
                 >
-                  {n}, {places[i]}{' '}
-                  {p.xp < locked[i] ? (
-                    <>
-                      <small>{fmt(locked[i])} XP</small>
-                      <Lock />
-                    </>
-                  ) : (
-                    i === loc && <Check />
-                  )}
+                  <Swell height={forecast[i].high} />
+                  <span>
+                    {n}, {places[i]}
+                    <small>
+                      {p.xp < locked[i]
+                        ? `Unlocks at ${fmt(locked[i])} XP, ${fmt(locked[i] - p.xp)} to go`
+                        : `${forecast[i].low}–${forecast[i].high} m waves, ${forecast[i].wind} km/h wind`}
+                    </small>
+                  </span>
+                  {p.xp < locked[i] ? <Lock /> : i === loc && <Check />}
                 </button>
               ))}
             {panel === 'Settings' && (
@@ -499,18 +579,35 @@ function App() {
             {panel === 'Profile' && (
               <>
                 <p>
-                  {full[p.id]} · Level {level} · {fmt(p.xp)} XP
+                  {full[p.id]} is level {level} with {fmt(p.xp)} XP.
                 </p>
+                <h3>Best scores</h3>
                 {modes.map((m, i) => (
                   <label key={m}>
                     {m}
-                    <em>{fmt(p.best[i])}</em>
+                    {p.best[i] ? (
+                      <em className="figure">{fmt(p.best[i])}</em>
+                    ) : (
+                      <small>Not ridden yet</small>
+                    )}
                   </label>
                 ))}
-                <p>
-                  <Medal /> {p.air ? 'Air specialist' : 'Land an air'} ·{' '}
-                  {p.tube ? 'Tube rider' : 'Ride a barrel for 3s'}
-                </p>
+                <h3>Achievements</h3>
+                {[
+                  [p.air, 'Air specialist', 'Land a jump'],
+                  [p.tube, 'Tube rider', 'Spend 3 seconds in the barrel'],
+                ].map(([done, name, how]) => (
+                  <div
+                    key={name as string}
+                    className={'medal' + (done ? ' won' : '')}
+                  >
+                    {done ? <Award /> : <Lock />}
+                    <span>
+                      {name}
+                      <small>{done ? 'Earned' : how}</small>
+                    </span>
+                  </div>
+                ))}
               </>
             )}
             {panel === 'About' && (
@@ -534,30 +631,18 @@ function App() {
                 </p>
               </>
             )}
-            {panel === 'Controls' && (
-              <>
-                {[
-                  'W / ↑|Accelerate',
-                  'S / ↓|Brake or duck dive',
-                  'A D / ← →|Steer',
-                  'Shift|Power carve',
-                  'Space|Pop up or jump',
-                  'Q / E|Snap, cutback or air spin',
-                  'C|Cycle camera',
-                  'R|Restart',
-                  'Esc|Pause',
-                ].map((v) => (
-                  <label key={v}>
-                    <em>{v.split('|')[0]}</em>
-                    {v.split('|')[1]}
-                  </label>
-                ))}
-                <p>
-                  On touchscreens use the stick, hold Carve to dig in, and tap ↑
-                  to jump.
-                </p>
-              </>
-            )}
+            {panel === 'Controls' &&
+              (coarse ? [touch, keyboard] : [keyboard, touch]).map((list) => (
+                <section key={list[0][0]}>
+                  <h3>{list === touch ? 'Touch' : 'Keyboard'}</h3>
+                  {list.map(([k, what]) => (
+                    <div className="control" key={k}>
+                      <Keys of={k} />
+                      {what}
+                    </div>
+                  ))}
+                </section>
+              ))}
             {panel === 'Paused' && s && (
               <>
                 <button className="action" onClick={close}>
@@ -584,28 +669,55 @@ function App() {
                     ? s.tricks >= 5 && s.tubeTime >= 3
                       ? 'Challenge complete'
                       : 'Challenge incomplete'
-                    : modes[s.mode]}{' '}
-                  · {Math.floor(s.elapsed)} s
+                    : modes[s.mode]}
+                  , {clock(Math.floor(s.elapsed))} on the water
                 </p>
-                <h2>
-                  <em>{fmt(score)}</em> pts
-                </h2>
-                <label>
-                  Best combo ×{s.best}
-                  <span>{s.tricks} tricks</span>
-                </label>
-                <label>
-                  Biggest wave {s.maxWave.toFixed(1)} m
-                  <span>{s.tubeTime.toFixed(1)} s in tube</span>
-                </label>
-                <label>
-                  {fmt(s.distance)} m ridden<span>{s.strikes} wipeouts</span>
-                </label>
+                <div className="final">
+                  <strong>{fmt(score)}</strong>
+                  <span>
+                    {score > before.current.best
+                      ? 'New best score'
+                      : 'Best ' + fmt(before.current.best)}
+                  </span>
+                </div>
+                <dl>
+                  {[
+                    ['Tricks', s.tricks],
+                    ['Best combo', '×' + s.best],
+                    ['Wipeouts', s.strikes],
+                    ['Biggest wave', s.maxWave.toFixed(1) + ' m'],
+                    ['In the barrel', s.tubeTime.toFixed(1) + ' s'],
+                    ['Distance', fmt(s.distance) + ' m'],
+                  ].map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="gain">
+                  <span>
+                    Level {level}
+                    <em>+{fmt(score)} XP</em>
+                  </span>
+                  <i>
+                    <b style={{ width: (p.xp % 2000) / 20 + '%' }} />
+                  </i>
+                  {opened > 0 ? (
+                    <small>{spots[opened]} unlocked</small>
+                  ) : (
+                    next > 0 && (
+                      <small>
+                        {fmt(locked[next] - p.xp)} XP to unlock {spots[next]}
+                      </small>
+                    )
+                  )}
+                </div>
                 <button className="action" onClick={() => start(s.mode)}>
                   Replay
                 </button>
                 <button
-                  className="row"
+                  className="row back"
                   onClick={() => {
                     setS(undefined)
                     open('')
@@ -624,11 +736,7 @@ function App() {
           </article>
         </div>
       )}
-      {busy && (
-        <div className="loading">
-          <LoaderCircle /> Loading swell…
-        </div>
-      )}
+      {busy && loader}
     </main>
   )
 }
