@@ -84,7 +84,7 @@ function landscape(spot: number) {
   return group
 }
 export function Coast({ s }: { s: Ride }) {
-  const sky = useTexture('/sky.png')
+  const sky = useTexture(import.meta.env.BASE_URL + 'sky.png')
   const coast = useMemo(() => landscape(s.spot), [s])
   const light = useRef<T.DirectionalLight>(null!)
 

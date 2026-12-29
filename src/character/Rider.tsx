@@ -302,10 +302,11 @@ export function Rider({
   id: number
   model?: string
 }) {
-  const scan = useGLTF('/LeePerrySmith.glb').nodes.LeePerrySmith as T.Mesh
+  const scan = useGLTF(import.meta.env.BASE_URL + 'LeePerrySmith.glb').nodes
+    .LeePerrySmith as T.Mesh
   const [base, normal] = useTexture([
-    '/Map-COL.jpg',
-    '/Infinite-Level_02_Tangent_SmoothUV.jpg',
+    import.meta.env.BASE_URL + 'Map-COL.jpg',
+    import.meta.env.BASE_URL + 'Infinite-Level_02_Tangent_SmoothUV.jpg',
   ])
   const rig = useMemo(
       () => makeRider(s, id, scan, base, normal),

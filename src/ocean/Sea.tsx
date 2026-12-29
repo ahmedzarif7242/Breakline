@@ -125,7 +125,7 @@ void main(){
  #include <colorspace_fragment>
 }`
 export function Sea({ s, q }: { s: Ride; q: number }) {
-  const sky = useTexture('/sky.png')
+  const sky = useTexture(import.meta.env.BASE_URL + 'sky.png')
   const uniforms = useMemo(() => {
     const tex = new T.DataTexture(
       Uint8Array.from({ length: 256 * 256 * 4 }, () => Math.random() * 256),

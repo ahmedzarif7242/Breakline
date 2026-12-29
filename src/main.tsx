@@ -623,7 +623,7 @@ function App() {
                   via Three.js. Cropped and recolored under CC BY 3.0.{' '}
                   <a
                     style={{ color: 'white' }}
-                    href="/head-license.txt"
+                    href={import.meta.env.BASE_URL + 'head-license.txt'}
                     target="_blank"
                   >
                     Credits
