@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
 
 # A newer push replaces a publish that is still running.
 concurrency:
@@ -41,5 +40,3 @@ jobs:
           git commit -q -m "Publish Breakline ${GITHUB_SHA::7}"
           # Replaced each time: the branch only holds generated files.
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
-          # A push made with the workflow token may not start a Pages build.
-          gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds"
